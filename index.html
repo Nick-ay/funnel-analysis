@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FunnelInsight - Ecommerce Funnel Analytics Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    
+    <!-- External Libraries via CDNs -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="app-container">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon">F</div>
+                <h1 class="brand-name">FunnelInsight</h1>
+            </div>
+            
+            <nav class="nav-menu">
+                <a class="nav-item active" data-tab="overview">
+                    <i data-lucide="layout-dashboard"></i>
+                    <span>Overview</span>
+                </a>
+                <a class="nav-item" data-tab="comparison">
+                    <i data-lucide="columns-2"></i>
+                    <span>Cohort Comparison</span>
+                </a>
+                <a class="nav-item" data-tab="insights">
+                    <i data-lucide="sparkles"></i>
+                    <span>Deep Insights</span>
+                </a>
+                <a class="nav-item" data-tab="relations">
+                    <i data-lucide="git-fork"></i>
+                    <span>Relations Editor</span>
+                </a>
+                <a class="nav-item" data-tab="docs">
+                    <i data-lucide="book-open"></i>
+                    <span>Project Info & Docs</span>
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <button class="theme-toggle-btn" id="theme-toggle">
+                    <i data-lucide="sun" id="theme-icon"></i>
+                    <span id="theme-text">Light Mode</span>
+                </button>
+            </div>
+        </aside>
+        
+        <!-- Main Dashboard View -->
+        <main class="main-content">
+            
+            <!-- Main Header -->
+            <header class="main-header">
+                <div class="header-title">
+                    <h2 id="active-tab-title">Overview Dashboard</h2>
+                    <p id="active-tab-subtitle">Real-time funnel conversion metrics and behavioral insights.</p>
+                </div>
+                
+                <div class="header-controls" style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-left: auto;">
+                    <!-- Global Funnel Logic Settings -->
+                    <div class="global-funnel-settings" style="display: flex; gap: 0.75rem; align-items: center; background: var(--bg-card); border: 1px solid var(--border-color); padding: 0.35rem 0.75rem; border-radius: 10px; backdrop-filter: var(--glass-blur);">
+                        <div class="filter-group" style="flex-direction: row; gap: 0.35rem; align-items: center;">
+                            <label for="global-funnel-progression" style="font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.025em; margin: 0; white-space: nowrap;">Logic:</label>
+                            <select id="global-funnel-progression" class="filter-select" style="padding: 0.25rem 2rem 0.25rem 0.5rem; font-size: 0.75rem; height: 28px; border-radius: 6px; background-position: right 0.5rem center;">
+                                <option value="ordered">Ordered (Sequence)</option>
+                                <option value="unordered">Unordered (Any)</option>
+                            </select>
+                        </div>
+                        <div class="filter-group" style="flex-direction: row; gap: 0.35rem; align-items: center;">
+                            <label for="global-conversion-window" style="font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.025em; margin: 0; white-space: nowrap;">Window:</label>
+                            <select id="global-conversion-window" class="filter-select" style="padding: 0.25rem 2rem 0.25rem 0.5rem; font-size: 0.75rem; height: 28px; border-radius: 6px; background-position: right 0.5rem center;">
+                                <option value="unlimited">Unlimited Time</option>
+                                <option value="1hour">1 Hour</option>
+                                <option value="24hours">24 Hours</option>
+                                <option value="7days">7 Days</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- PDF / CSV Export Buttons -->
+                    <div class="header-export-actions" style="display: flex; gap: 0.5rem; align-items: center;">
+                        <label for="csv-file-input" class="btn-secondary" style="padding: 0.35rem 0.75rem; font-size: 0.8rem; height: 36px; border-radius: 8px; display: flex; align-items: center; gap: 0.35rem; cursor: pointer; border: 1px solid var(--border-color); background: rgba(255,255,255,0.03); color: var(--text-primary); margin: 0;">
+                            <i data-lucide="upload" style="width:14px; height:14px;"></i> Import CSV
+                        </label>
+                        <input type="file" id="csv-file-input" accept=".csv" style="display: none;">
+                        
+                        <button class="btn-secondary" id="btn-export-pdf" style="padding: 0.35rem 0.75rem; font-size: 0.8rem; height: 36px; border-radius: 8px; display: flex; align-items: center; gap: 0.35rem; cursor: pointer; border: 1px solid var(--border-color); background: rgba(255,255,255,0.03); color: var(--text-primary);">
+                            <i data-lucide="file-text" style="width:14px; height:14px;"></i> Export PDF
+                        </button>
+                        <button class="btn-secondary" id="btn-export-csv" style="padding: 0.35rem 0.75rem; font-size: 0.8rem; height: 36px; border-radius: 8px; display: flex; align-items: center; gap: 0.35rem; cursor: pointer; border: 1px solid var(--border-color); background: rgba(255,255,255,0.03); color: var(--text-primary);">
+                            <i data-lucide="download" style="width:14px; height:14px;"></i> Export CSV
+                        </button>
+                    </div>
+
+                    <div class="dataset-badge">
+                        <div class="dataset-dot" id="data-status-dot"></div>
+                        <span id="data-status-text">Loading dataset...</span>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- TAB 1: OVERVIEW -->
+            <div class="tab-content active" id="tab-overview">
+                <!-- Filters Bar -->
+                <section class="filter-bar">
+                    <div class="filter-group">
+                        <label for="filter-device">Device</label>
+                        <select id="filter-device" class="filter-select">
+                            <option value="All">All Devices</option>
+                            <option value="Desktop">Desktop</option>
+                            <option value="Mobile">Mobile</option>
+                            <option value="Tablet">Tablet</option>
+                        </select>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label for="filter-region">Region</label>
+                        <select id="filter-region" class="filter-select">
+                            <option value="All">All Regions</option>
+                            <option value="North">North</option>
+                            <option value="South">South</option>
+                            <option value="East">East</option>
+                            <option value="West">West</option>
+                        </select>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label for="filter-channel">Channel</label>
+                        <select id="filter-channel" class="filter-select">
+                            <option value="All">All Channels</option>
+                            <option value="Google Ads">Google Ads</option>
+                            <option value="Organic">Organic</option>
+                            <option value="Email">Email</option>
+                            <option value="Social Media">Social Media</option>
+                        </select>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label for="filter-category">Product Category</label>
+                        <select id="filter-category" class="filter-select">
+                            <option value="All">All Categories</option>
+                            <option value="Electronics">Electronics</option>
+                            <option value="Fashion">Fashion</option>
+                            <option value="Home">Home</option>
+                            <option value="Beauty">Beauty</option>
+                            <option value="Sports">Sports</option>
+                        </select>
+                    </div>
+                    
+                    <button class="reset-filters-btn" id="reset-filters">
+                        <i data-lucide="refresh-cw"></i>
+                        <span>Reset Filters</span>
+                    </button>
+                </section>
+                
+                <!-- Metric Cards -->
+                <section class="metrics-grid">
+                    <div class="metric-card primary">
+                        <div class="metric-header">
+                            <span class="metric-title">Total Visitors</span>
+                            <div class="metric-icon"><i data-lucide="users"></i></div>
+                        </div>
+                        <div class="metric-value" id="metric-visitors">-</div>
+                        <div class="metric-footer">
+                            <span class="trend-indicator up"><i data-lucide="trending-up"></i> 100%</span>
+                            <span>of session traffic</span>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-card success">
+                        <div class="metric-header">
+                            <span class="metric-title">Conversion Rate</span>
+                            <div class="metric-icon"><i data-lucide="percent"></i></div>
+                        </div>
+                        <div class="metric-value" id="metric-conversion">-</div>
+                        <div class="metric-footer">
+                            <span class="trend-indicator" id="metric-conversion-trend"><i data-lucide="target"></i></span>
+                            <span>overall funnel completion</span>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-card info">
+                        <div class="metric-header">
+                            <span class="metric-title">Total Revenue</span>
+                            <div class="metric-icon"><i data-lucide="dollar-sign"></i></div>
+                        </div>
+                        <div class="metric-value" id="metric-revenue">-</div>
+                        <div class="metric-footer">
+                            <span class="trend-indicator" id="metric-aov"><i data-lucide="shopping-bag"></i> AOV: -</span>
+                            <span>total order value</span>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-card danger">
+                        <div class="metric-header">
+                            <span class="metric-title">Drop-Off Rate</span>
+                            <div class="metric-icon"><i data-lucide="user-minus"></i></div>
+                        </div>
+                        <div class="metric-value" id="metric-bounce">-</div>
+                        <div class="metric-footer">
+                            <span class="trend-indicator down"><i data-lucide="trending-down"></i></span>
+                            <span>users lost before purchase</span>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Main Dashboard Plots -->
+                <div class="dashboard-grid">
+                    <!-- Funnel Flow Visualization -->
+                    <div class="dashboard-card">
+                        <div class="card-header">
+                            <div>
+                                <h3 class="card-title"><i data-lucide="filter"></i> Conversion Funnel Flow</h3>
+                                <p class="card-subtitle">User journey stages from Browsing to Purchase</p>
+                            </div>
+                        </div>
+                        <div class="funnel-container" id="funnel-visualization-container">
+                            <!-- Dynamic Content Loaded by app.js -->
+                        </div>
+                        
+                        <!-- Funnel Transition Speeds -->
+                        <div class="funnel-speeds" id="funnel-speeds-container" style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border-color); display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                            <div class="speed-stat-card" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 12px; padding: 0.75rem 1rem;">
+                                <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em;">Avg. Time to Convert</div>
+                                <div id="metric-avg-time" style="font-size: 1.5rem; font-weight: 700; color: var(--success); margin-top: 0.25rem;">-</div>
+                                <div style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.15rem;">Browse to Purchase</div>
+                            </div>
+                            <div class="speed-stat-card" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 12px; padding: 0.75rem 1rem;">
+                                <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em;">Browse &rarr; Cart</div>
+                                <div id="metric-median-browse-cart" style="font-size: 1.25rem; font-weight: 700; color: var(--primary); margin-top: 0.25rem;">-</div>
+                                <div style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.15rem;">Median transition time</div>
+                            </div>
+                            <div class="speed-stat-card" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 12px; padding: 0.75rem 1rem;">
+                                <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em;">Cart &rarr; Checkout</div>
+                                <div id="metric-median-cart-checkout" style="font-size: 1.25rem; font-weight: 700; color: var(--info); margin-top: 0.25rem;">-</div>
+                                <div style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.15rem;">Median transition time</div>
+                            </div>
+                            <div class="speed-stat-card" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 12px; padding: 0.75rem 1rem;">
+                                <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em;">Checkout &rarr; Purchase</div>
+                                <div id="metric-median-checkout-purchase" style="font-size: 1.25rem; font-weight: 700; color: var(--warning); margin-top: 0.25rem;">-</div>
+                                <div style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.15rem;">Median transition time</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Channel & Device Breakdown -->
+                    <div class="dashboard-card">
+                        <div class="card-header">
+                            <div>
+                                <h3 class="card-title"><i data-lucide="pie-chart"></i> Segment Distribution</h3>
+                                <p class="card-subtitle">Distribution of users in the active filter segment</p>
+                            </div>
+                            <div class="card-actions">
+                                <select id="distribution-type" class="filter-select" style="padding: 0.25rem 1.5rem 0.25rem 0.5rem; font-size: 0.8rem;">
+                                    <option value="Device">Device Type</option>
+                                    <option value="Channel">Traffic Channel</option>
+                                    <option value="Region">Region Location</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="distribution-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Bottom Analytics Grid -->
+                <div class="dashboard-grid">
+                    <!-- Conversion/Revenue Trend (Time-series) -->
+                    <div class="dashboard-card">
+                        <div class="card-header">
+                            <div>
+                                <h3 class="card-title"><i data-lucide="trending-up"></i> Daily Performance Trends</h3>
+                                <p class="card-subtitle">Daily conversions and revenue over time</p>
+                            </div>
+                            <div class="card-actions">
+                                <select id="trend-metric" class="filter-select" style="padding: 0.25rem 1.5rem 0.25rem 0.5rem; font-size: 0.8rem;">
+                                    <option value="Conversions">Conversions Trend</option>
+                                    <option value="Revenue">Revenue Trend</option>
+                                    <option value="Visitors">Traffic Trend</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="trend-chart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Product Category Table -->
+                    <div class="dashboard-card">
+                        <div class="card-header">
+                            <div>
+                                <h3 class="card-title"><i data-lucide="box"></i> Product Category Performance</h3>
+                                <p class="card-subtitle">Conversion metrics sliced by product category</p>
+                            </div>
+                        </div>
+                        <div class="table-wrapper">
+                            <table class="analytics-table" id="category-table">
+                                <thead>
+                                    <tr>
+                                        <th>Category</th>
+                                        <th class="text-right">Browsers</th>
+                                        <th class="text-right">Buyers</th>
+                                        <th class="text-right">Conv. Rate</th>
+                                        <th class="text-right">Revenue</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Dynamic rows loaded by app.js -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- TAB 2: COHORT COMPARISON -->
+            <div class="tab-content" id="tab-comparison">
+                <!-- Cohort Setup Filters -->
+                <section class="cohort-setup">
+                    <!-- Cohort A Settings -->
+                    <div class="cohort-panel" style="border-left: 4px solid var(--primary);">
+                        <h4><span class="funnel-step-badge" style="background-color: var(--primary);">A</span> Cohort A Filter</h4>
+                        <div class="cohort-panel-fields">
+                            <div class="filter-group">
+                                <label for="compare-a-device">Device</label>
+                                <select id="compare-a-device" class="filter-select">
+                                    <option value="All">All Devices</option>
+                                    <option value="Desktop">Desktop</option>
+                                    <option value="Mobile">Mobile</option>
+                                    <option value="Tablet">Tablet</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label for="compare-a-region">Region</label>
+                                <select id="compare-a-region" class="filter-select">
+                                    <option value="All">All Regions</option>
+                                    <option value="North">North</option>
+                                    <option value="South">South</option>
+                                    <option value="East">East</option>
+                                    <option value="West">West</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label for="compare-a-channel">Channel</label>
+                                <select id="compare-a-channel" class="filter-select">
+                                    <option value="All">All Channels</option>
+                                    <option value="Google Ads">Google Ads</option>
+                                    <option value="Organic">Organic</option>
+                                    <option value="Email">Email</option>
+                                    <option value="Social Media">Social Media</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label for="compare-a-category">Category</label>
+                                <select id="compare-a-category" class="filter-select">
+                                    <option value="All">All Categories</option>
+                                    <option value="Electronics">Electronics</option>
+                                    <option value="Fashion">Fashion</option>
+                                    <option value="Home">Home</option>
+                                    <option value="Beauty">Beauty</option>
+                                    <option value="Sports">Sports</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Cohort B Settings -->
+                    <div class="cohort-panel" style="border-left: 4px solid var(--info);">
+                        <h4><span class="funnel-step-badge" style="background-color: var(--info);">B</span> Cohort B Filter</h4>
+                        <div class="cohort-panel-fields">
+                            <div class="filter-group">
+                                <label for="compare-b-device">Device</label>
+                                <select id="compare-b-device" class="filter-select">
+                                    <option value="All">All Devices</option>
+                                    <option value="Desktop">Desktop</option>
+                                    <option value="Mobile" selected>Mobile</option>
+                                    <option value="Tablet">Tablet</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label for="compare-b-region">Region</label>
+                                <select id="compare-b-region" class="filter-select">
+                                    <option value="All">All Regions</option>
+                                    <option value="North">North</option>
+                                    <option value="South">South</option>
+                                    <option value="East">East</option>
+                                    <option value="West">West</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label for="compare-b-channel">Channel</label>
+                                <select id="compare-b-channel" class="filter-select">
+                                    <option value="All">All Channels</option>
+                                    <option value="Google Ads">Google Ads</option>
+                                    <option value="Organic">Organic</option>
+                                    <option value="Email">Email</option>
+                                    <option value="Social Media">Social Media</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label for="compare-b-category">Category</label>
+                                <select id="compare-b-category" class="filter-select">
+                                    <option value="All">All Categories</option>
+                                    <option value="Electronics">Electronics</option>
+                                    <option value="Fashion">Fashion</option>
+                                    <option value="Home">Home</option>
+                                    <option value="Beauty">Beauty</option>
+                                    <option value="Sports">Sports</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Cohort Comparison Visual & Analytics -->
+                <div class="dashboard-grid">
+                    <!-- Funnel A -->
+                    <div class="dashboard-card">
+                        <div class="card-header">
+                            <div>
+                                <h3 class="card-title"><i data-lucide="filter"></i> Cohort A Funnel</h3>
+                                <p class="card-subtitle">Active segment filters applied for Cohort A</p>
+                            </div>
+                        </div>
+                        <div class="funnel-container" id="cohort-a-funnel">
+                            <!-- Dynamic Content Loaded by app.js -->
+                        </div>
+                    </div>
+                    
+                    <!-- Funnel B -->
+                    <div class="dashboard-card">
+                        <div class="card-header">
+                            <div>
+                                <h3 class="card-title"><i data-lucide="filter"></i> Cohort B Funnel</h3>
+                                <p class="card-subtitle">Active segment filters applied for Cohort B</p>
+                            </div>
+                        </div>
+                        <div class="funnel-container" id="cohort-b-funnel">
+                            <!-- Dynamic Content Loaded by app.js -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Detailed Delta Comparison Table -->
+                <div class="dashboard-card" style="width: 100%;">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title"><i data-lucide="git-compare"></i> Detailed Cohort Metrics &amp; Comparison</h3>
+                            <p class="card-subtitle">Funnel steps, conversion rates, and delta change analysis</p>
+                        </div>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="analytics-table" id="cohort-comparison-table">
+                            <thead>
+                                <tr>
+                                    <th>Funnel Stage</th>
+                                    <th class="text-right">Cohort A Volume</th>
+                                    <th class="text-right">Cohort A Conv. %</th>
+                                    <th class="text-right">Cohort B Volume</th>
+                                    <th class="text-right">Cohort B Conv. %</th>
+                                    <th class="text-right">Delta (%)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Dynamic comparison rows loaded by app.js -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- TAB 3: DEEP INSIGHTS -->
+            <div class="tab-content" id="tab-insights">
+                <!-- Summary of Bottleneck Insights -->
+                <div class="dashboard-card">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title"><i data-lucide="activity"></i> Automatically Detected Funnel Leakages</h3>
+                            <p class="card-subtitle">Algorithmic analysis of step drop-offs and recommended business fixes</p>
+                        </div>
+                    </div>
+                    <div class="insights-grid" id="insights-container">
+                        <!-- Dynamic insight cards generated by app.js -->
+                    </div>
+                </div>
+                
+                <!-- Actionable Checklist -->
+                <div class="dashboard-card">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title"><i data-lucide="check-square"></i> Recommended Optimization Roadmap</h3>
+                            <p class="card-subtitle">Tailored action list based on the bottleneck analysis</p>
+                        </div>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="analytics-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 80px;">Priority</th>
+                                    <th>Funnel Stage</th>
+                                    <th>Target Issue</th>
+                                    <th>Action Plan</th>
+                                    <th>Expected Lift</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><span class="delta-badge negative" style="padding: 0.35rem 0.75rem; border-radius: 8px;">P0 - Critical</span></td>
+                                    <td><strong>Checkout &rarr; Purchase</strong></td>
+                                    <td>High drop-off (70%) during payment input.</td>
+                                    <td>Implement 1-click checkout, guest checkout modes, and clear trust badges on payments.</td>
+                                    <td><strong style="color: var(--success);">+10% to +18%</strong></td>
+                                </tr>
+                                <tr>
+                                    <td><span class="delta-badge negative" style="padding: 0.35rem 0.75rem; border-radius: 8px; filter: opacity(0.85);">P1 - High</span></td>
+                                    <td><strong>Add to Cart &rarr; Checkout</strong></td>
+                                    <td>Friction between adding item and entering checkout.</td>
+                                    <td>Introduce slide-out cart drawer with quick-checkout CTA, show shipping costs early to avoid shock.</td>
+                                    <td><strong style="color: var(--success);">+6% to +12%</strong></td>
+                                </tr>
+                                <tr>
+                                    <td><span class="delta-badge neutral" style="padding: 0.35rem 0.75rem; border-radius: 8px; color: var(--text-primary);">P2 - Medium</span></td>
+                                    <td><strong>Browse &rarr; Add to Cart</strong></td>
+                                    <td>Initial engagement and add-to-cart conversion.</td>
+                                    <td>A/B test personalized product recommendations, optimize search indexing, and use rich imagery.</td>
+                                    <td><strong style="color: var(--success);">+3% to +5%</strong></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- TAB 4: RELATIONS EDITOR -->
+            <div class="tab-content" id="tab-relations">
+                <div class="relations-workspace">
+                    <!-- Left Sidebar Configurator -->
+                    <div class="relations-config-panel">
+                        <!-- File & Storage Actions -->
+                        <div class="config-section">
+                            <h4 class="config-section-title"><i data-lucide="folder"></i> File Actions</h4>
+                            <div class="config-actions-grid">
+                                <button class="btn-primary" id="btn-save-uml" style="background: var(--primary-gradient); border:none;"><i data-lucide="save"></i> Save</button>
+                                <button class="btn-secondary" id="btn-load-uml"><i data-lucide="folder-open"></i> Load</button>
+                                <button class="btn-danger" id="btn-clear-uml" style="background: var(--danger-gradient); border:none; color:white;"><i data-lucide="trash-2"></i> Clear</button>
+                                <button class="btn-secondary" id="btn-default-uml"><i data-lucide="refresh-cw"></i> Default</button>
+                            </div>
+                        </div>
+
+                        <!-- Canvas Controls -->
+                        <div class="config-section">
+                            <h4 class="config-section-title"><i data-lucide="maximize-2"></i> View Controls</h4>
+                            <div class="config-actions-grid">
+                                <button class="btn-secondary" id="btn-zoom-in"><i data-lucide="plus"></i> Zoom In</button>
+                                <button class="btn-secondary" id="btn-zoom-out"><i data-lucide="minus"></i> Zoom Out</button>
+                                <button class="btn-secondary" id="btn-zoom-reset"><i data-lucide="maximize-2"></i> Reset</button>
+                                <button class="btn-secondary" id="btn-zoom-fit"><i data-lucide="minimize-2"></i> Fit</button>
+                            </div>
+                            <div class="view-status-text" id="zoom-status">Zoom: 100% | Pan: 0, 0</div>
+                        </div>
+
+                        <!-- Class Configurator Form -->
+                        <div class="config-section" id="node-editor-section">
+                            <h4 class="config-section-title"><i data-lucide="box"></i> Class Configurator</h4>
+                            <p class="config-help-text" id="node-editor-placeholder">Click a class node on the canvas to configure it.</p>
+                            <div id="active-node-editor" style="display: none;">
+                                <div class="form-group" style="margin-bottom: 0.75rem;">
+                                    <label for="edit-node-name">Class Name</label>
+                                    <input type="text" id="edit-node-name" class="form-input">
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0.75rem;">
+                                    <label>Attributes</label>
+                                    <div class="input-list" id="edit-node-attributes"></div>
+                                    <button class="btn-small-add" id="btn-add-attribute" style="margin-top: 0.35rem;"><i data-lucide="plus" style="width:12px;height:12px;"></i> Add Attribute</button>
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0.75rem;">
+                                    <label>Methods</label>
+                                    <div class="input-list" id="edit-node-methods"></div>
+                                    <button class="btn-small-add" id="btn-add-method" style="margin-top: 0.35rem;"><i data-lucide="plus" style="width:12px;height:12px;"></i> Add Method</button>
+                                </div>
+                                <div class="form-actions-row">
+                                    <button class="btn-secondary" id="btn-duplicate-node"><i data-lucide="copy" style="width:14px;height:14px;"></i> Duplicate</button>
+                                    <button class="btn-danger" id="btn-delete-node" style="background: var(--danger-gradient); border:none; color:white;"><i data-lucide="trash" style="width:14px;height:14px;"></i> Delete</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Relationship Configurator -->
+                        <div class="config-section">
+                            <h4 class="config-section-title"><i data-lucide="git-commit"></i> Add Relationship</h4>
+                            <div class="form-group" style="margin-bottom: 0.5rem;">
+                                <label for="rel-source">Source Class</label>
+                                <select id="rel-source" class="filter-select" style="width: 100%;"></select>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0.5rem;">
+                                <label for="rel-type">Relationship Type</label>
+                                <select id="rel-type" class="filter-select" style="width: 100%;">
+                                    <option value="Association">Association (A --&gt; B)</option>
+                                    <option value="Inheritance">Inheritance (A --|&gt; B)</option>
+                                    <option value="Dependency">Dependency (A ..&gt; B)</option>
+                                    <option value="Aggregation">Aggregation (A o-- B)</option>
+                                    <option value="Composition">Composition (A *-- B)</option>
+                                    <option value="Realization">Realization (A ..|&gt; B)</option>
+                                </select>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0.75rem;">
+                                <label for="rel-target">Target Class</label>
+                                <select id="rel-target" class="filter-select" style="width: 100%;"></select>
+                            </div>
+                            <button class="btn-primary" id="btn-add-relation" style="width: 100%; background: var(--primary-gradient); border:none; color:white;"><i data-lucide="link"></i> Connect Classes</button>
+                        </div>
+
+                        <!-- General Actions -->
+                        <div class="config-section" style="border-bottom: none; padding-bottom: 0;">
+                            <button class="btn-primary" id="btn-add-new-class" style="width: 100%; margin-bottom: 0.5rem; background: var(--info-gradient); border:none; color:white;"><i data-lucide="plus-circle"></i> Create New Class</button>
+                            <button class="btn-success" id="btn-export-uml" style="width: 100%; background: var(--success-gradient); border:none; color:white;"><i data-lucide="code"></i> Export Mermaid Code</button>
+                        </div>
+                    </div>
+
+                    <!-- Right Canvas Viewport -->
+                    <div class="canvas-viewport" id="relations-viewport">
+                        <div class="canvas-pan-container" id="relations-canvas-pan">
+                            <div class="relations-canvas" id="relations-canvas">
+                                <!-- SVG Connections Layer -->
+                                <svg class="connections-layer" id="svg-connections-layer">
+                                    <defs>
+                                        <!-- Arrow markers for different relationship types -->
+                                        <!-- Solid arrow head for Association & Dependency -->
+                                        <marker id="marker-association" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                            <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--text-secondary)" />
+                                        </marker>
+                                        <!-- Hollow triangle for Inheritance/Realization -->
+                                        <marker id="marker-inheritance" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+                                            <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--bg-primary)" stroke="var(--text-secondary)" stroke-width="1.5" />
+                                        </marker>
+                                        <!-- Hollow Diamond for Aggregation -->
+                                        <marker id="marker-aggregation" viewBox="0 0 12 12" refX="12" refY="6" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+                                            <path d="M 0 6 L 6 2 L 12 6 L 6 10 z" fill="var(--bg-primary)" stroke="var(--text-secondary)" stroke-width="1.5" />
+                                        </marker>
+                                        <!-- Solid Diamond for Composition -->
+                                        <marker id="marker-composition" viewBox="0 0 12 12" refX="12" refY="6" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+                                            <path d="M 0 6 L 6 2 L 12 6 L 6 10 z" fill="var(--text-secondary)" />
+                                        </marker>
+                                    </defs>
+                                    <!-- Rendered SVG paths will be placed here -->
+                                </svg>
+                                
+                                <!-- Draggable Node Elements will be dynamically rendered here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 5: PROJECT INFO & DOCUMENTATION -->
+            <div class="tab-content" id="tab-docs">
+                <div class="insights-grid" style="grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));">
+                    
+                    <!-- Card 1: Project Objective & Use Case -->
+                    <div class="insight-card" style="flex-direction: column; align-items: stretch; gap: 0.75rem; background: var(--bg-card); backdrop-filter: var(--glass-blur); border: 1px solid var(--border-color); border-radius: 16px;">
+                        <h4 style="font-size: 1.1rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem; margin-top: 0; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+                            <i data-lucide="target"></i> Project Objective & Domain
+                        </h4>
+                        <p style="font-size: 0.85rem; line-height: 1.5; color: var(--text-secondary);">
+                            <strong>Core Objective:</strong> To analyze user behavior across different stages of an ecommerce purchase journey and identify the steps where users drop off the most. This helps businesses detect checkout/cart bottlenecks and improve overall sales conversion rates.
+                        </p>
+                        <p style="font-size: 0.85rem; line-height: 1.5; color: var(--text-secondary);">
+                            <strong>Use Case & Domain:</strong> E-commerce. The project analyzes an ecommerce purchase pipeline containing four sequential steps:
+                        </p>
+                        <ul style="font-size: 0.8rem; margin: 0; padding-left: 1.25rem; color: var(--text-secondary); line-height: 1.6;">
+                            <li><strong>Step 1: Browse</strong> - User views product catalog page.</li>
+                            <li><strong>Step 2: Add to Cart</strong> - User adds an item to their shopping cart.</li>
+                            <li><strong>Step 3: Checkout</strong> - User initiates payment and checkout details.</li>
+                            <li><strong>Step 4: Purchase</strong> - User completes the order transaction successfully.</li>
+                        </ul>
+                    </div>
+
+                    <!-- Card 2: Event Tracking & Capture Schema -->
+                    <div class="insight-card" style="flex-direction: column; align-items: stretch; gap: 0.75rem; background: var(--bg-card); backdrop-filter: var(--glass-blur); border: 1px solid var(--border-color); border-radius: 16px;">
+                        <h4 style="font-size: 1.1rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem; margin-top: 0; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+                            <i data-lucide="database"></i> Event Tracking & Capture
+                        </h4>
+                        <p style="font-size: 0.85rem; line-height: 1.5; color: var(--text-secondary);">
+                            <strong>Tracking Logic:</strong> When a user interacts with the catalog, cart, or payment gates, an event collector records a clickstream record with user identity, session identifier, timestamp, and metadata variables.
+                        </p>
+                        <p style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.25rem;">JSON Event Record Example:</p>
+                        <pre style="background: var(--bg-primary); border: 1px solid var(--border-color); padding: 0.75rem; border-radius: 8px; font-family: monospace; font-size: 0.75rem; color: var(--text-primary); margin: 0; overflow-x: auto;">
+{
+  "User_ID": "USR00042",
+  "Session_ID": "SES00042",
+  "Event": "Add to Cart",
+  "Timestamp": "2026-05-22 14:03:00",
+  "Device": "Mobile",
+  "Region": "North",
+  "Channel": "Social Media",
+  "Product_Category": "Electronics",
+  "Revenue": 0
+}</pre>
+                    </div>
+
+                    <!-- Card 3: Data Preprocessing & Sessionization -->
+                    <div class="insight-card" style="flex-direction: column; align-items: stretch; gap: 0.75rem; background: var(--bg-card); backdrop-filter: var(--glass-blur); border: 1px solid var(--border-color); border-radius: 16px;">
+                        <h4 style="font-size: 1.1rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem; margin-top: 0; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+                            <i data-lucide="server"></i> Preprocessing & Sessionization
+                        </h4>
+                        <p style="font-size: 0.85rem; line-height: 1.5; color: var(--text-secondary);">
+                            <strong>Data Cleaning Pipeline:</strong> Before calculations, the engine filters empty fields, standardizes naming formats, removes duplicate clickstream triggers, and sorts events chronologically by timestamp.
+                        </p>
+                        <p style="font-size: 0.85rem; line-height: 1.5; color: var(--text-secondary);">
+                            <strong>30-Minute Sessionization Rule:</strong> User events are grouped by Session IDs. A session represents one active visit. If a user is inactive on the website for more than <strong>30 minutes</strong>, any subsequent interaction starts a new session to avoid skewing average session duration.
+                        </p>
+                    </div>
+
+                    <!-- Card 4: Funnel Logic & Math Formulas -->
+                    <div class="insight-card" style="flex-direction: column; align-items: stretch; gap: 0.75rem; background: var(--bg-card); backdrop-filter: var(--glass-blur); border: 1px solid var(--border-color); border-radius: 16px;">
+                        <h4 style="font-size: 1.1rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem; margin-top: 0; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+                            <i data-lucide="binary"></i> Calculation Mechanics
+                        </h4>
+                        <p style="font-size: 0.85rem; line-height: 1.4; color: var(--text-secondary);">
+                            <strong>Step Conversion Rate:</strong> The conversion rate from the previous funnel step.
+                        </p>
+                        <div style="background: var(--bg-primary); padding: 0.4rem; border-radius: 6px; text-align: center; font-family: monospace; font-size: 0.75rem; border: 1px solid var(--border-color); color: var(--primary);">
+                            Step CR = (Users at Step N / Users at Step N-1) &times; 100%
+                        </div>
+                        <p style="font-size: 0.85rem; line-height: 1.4; color: var(--text-secondary); margin-top: 0.15rem;">
+                            <strong>Overall Conversion Rate:</strong> Cumulative rate from entering the funnel.
+                        </p>
+                        <div style="background: var(--bg-primary); padding: 0.4rem; border-radius: 6px; text-align: center; font-family: monospace; font-size: 0.75rem; border: 1px solid var(--border-color); color: var(--primary);">
+                            Overall CR = (Users at Final Step / Users at Step 1) &times; 100%
+                        </div>
+                        <p style="font-size: 0.85rem; line-height: 1.4; color: var(--text-secondary); margin-top: 0.15rem;">
+                            <strong>Stage Drop-off Rate:</strong> Percentage of users lost during the stage transition.
+                        </p>
+                        <div style="background: var(--bg-primary); padding: 0.4rem; border-radius: 6px; text-align: center; font-family: monospace; font-size: 0.75rem; border: 1px solid var(--border-color); color: var(--danger);">
+                            Drop-off Rate = [ (Users at N-1 - Users at N) / Users at N-1 ] &times; 100%
+                        </div>
+                    </div>
+
+                    <!-- Card 5: System Architecture & Stack -->
+                    <div class="insight-card" style="flex-direction: column; align-items: stretch; gap: 0.75rem; background: var(--bg-card); backdrop-filter: var(--glass-blur); border: 1px solid var(--border-color); border-radius: 16px;">
+                        <h4 style="font-size: 1.1rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem; margin-top: 0; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+                            <i data-lucide="cpu"></i> System Architecture & Tech Stack
+                        </h4>
+                        <p style="font-size: 0.85rem; line-height: 1.5; color: var(--text-secondary);">
+                            <strong>Architecture Design:</strong> Built upon a structured MVC layout that separates clean models (Data Layer) from analyzers (Controller Layer) and Chart renderer modules (View Layer). You can visualize and edit this class model in the **Relations Editor**.
+                        </p>
+                        <p style="font-size: 0.85rem; line-height: 1.5; color: var(--text-secondary);">
+                            <strong>Technical Stack:</strong>
+                        </p>
+                        <ul style="font-size: 0.8rem; margin: 0; padding-left: 1.25rem; color: var(--text-secondary); line-height: 1.6;">
+                            <li><strong>Frontend Interface:</strong> Semantic HTML5, Glassmorphic responsive CSS, Vanilla Javascript ES6.</li>
+                            <li><strong>Visualization & Icons:</strong> Chart.js (Doughnut and Line rendering), Lucide Icons CDN.</li>
+                            <li><strong>Parsing Engine:</strong> PapaParse library for fast, asynchronous in-browser CSV parsing.</li>
+                            <li><strong>Utility Server:</strong> Python standard HTTP listener socket hosting static resources locally.</li>
+                        </ul>
+                    </div>
+
+                    <!-- Card 6: Time-Window & Progression Settings -->
+                    <div class="insight-card" style="flex-direction: column; align-items: stretch; gap: 0.75rem; background: var(--bg-card); backdrop-filter: var(--glass-blur); border: 1px solid var(--border-color); border-radius: 16px;">
+                        <h4 style="font-size: 1.1rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem; margin-top: 0; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+                            <i data-lucide="settings"></i> Progression & Conversion Windows
+                        </h4>
+                        <p style="font-size: 0.85rem; line-height: 1.5; color: var(--text-secondary);">
+                            <strong>Ordered vs Unordered Funnels:</strong>
+                        </p>
+                        <ul style="font-size: 0.8rem; margin: 0 0 0.5rem 0; padding-left: 1.25rem; color: var(--text-secondary); line-height: 1.5;">
+                            <li><strong>Ordered:</strong> Stricter mode requiring users to complete stages in the exact sequence (Browse &rarr; Add to Cart &rarr; Checkout &rarr; Purchase). Prevents skewed metrics from skipping checkout actions.</li>
+                            <li><strong>Unordered:</strong> Relaxed mode. Sessions are counted if they completed the steps regardless of sequence.</li>
+                        </ul>
+                        <p style="font-size: 0.85rem; line-height: 1.5; color: var(--text-secondary);">
+                            <strong>Conversion Time Windows:</strong> Sets an active boundary limit for completion. If the duration between entering the funnel (the first `Browse` event) and a subsequent step exceeds the window (e.g. 24 Hours or 7 Days), the later steps are excluded from that session's conversion metric.
+                        </p>
+                    </div>
+
+                </div>
+            </div>
+            
+            <!-- Mermaid Export Modal -->
+            <div class="modal-overlay" id="export-modal">
+                <div class="modal-card">
+                    <div class="modal-header">
+                        <h3 class="card-title" style="border:none; padding:0; margin:0;"><i data-lucide="code"></i> Exported Mermaid Code</h3>
+                        <button class="modal-close" id="btn-close-modal"><i data-lucide="x"></i></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="validation-alerts" id="validation-alerts-container"></div>
+                        <p class="config-help-text" style="margin-bottom: 0.75rem;">Copy the generated code below to render this diagram in any markdown viewer or Mermaid parser.</p>
+                        <textarea id="mermaid-code-output" class="modal-textarea" readonly></textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn-success" id="btn-copy-mermaid" style="background: var(--success-gradient); border:none; color:white; padding: 0.5rem 1rem; border-radius: 8px; font-weight:500; display:flex; align-items:center; gap:0.5rem; cursor:pointer;"><i data-lucide="copy"></i> Copy to Clipboard</button>
+                    </div>
+                </div>
+            </div>
+            
+        </main>
+    </div>
+    
+    <script src="app.js"></script>
+</body>
+</html>
